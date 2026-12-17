@@ -1,8 +1,8 @@
 name: Debug APK
 
 # Builds the debug APK on GitHub's runners, so no Android toolchain is needed on a laptop or a small server.
-# Start it from the Actions tab (Run workflow); the APK is the run's app-debug-apk artifact. The run also hands the
-# APK to a temporary file host for an hour, printed in the log as APK_DOWNLOAD_URL, so it can be passed on as a file.
+# Start it from the Actions tab (Run workflow). The APK is the run's app-debug-apk artifact, and the run also hands
+# it to a temporary file host that keeps it for an hour, printing the link as APK_DOWNLOAD_URL.
 
 on:
   workflow_dispatch:
@@ -31,14 +31,14 @@ jobs:
         run: |
           apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
           echo "APK: $apk ($(du -h "$apk" | cut -f1))"
-          url=$(curl -sS --max-time 300 -F "reqtype=fileupload" -F "time=1h" \
-            -F "fileToUpload=@$apk" https://litterbox.catbox.moe/resources/internals/api.php || true)
-          case "$url" in
-            https://*) ;;
-            *) url=$(curl -sS --max-time 300 -F "file=@$apk" https://0x0.st || true) ;;
-          esac
-          echo "APK_DOWNLOAD_URL=$url"
-          test -n "$url"
+          up=$(curl -sS --max-time 300 -F "file=@$apk" https://tmpfiles.org/api/v1/upload)
+          page=$(printf '%s' "$up" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p')
+          direct=$(curl -sS --max-time 120 -L "$page" | sed -n 's/.*class="download" href="\([^"]*\)".*/\1/p' | head -1)
+          echo "APK_PAGE_URL=$page"
+          echo "APK_DOWNLOAD_URL=$direct"
+          echo "### Debug APK (one hour)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[app-debug.apk]($direct)" >> "$GITHUB_STEP_SUMMARY"
+          test -n "$direct"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

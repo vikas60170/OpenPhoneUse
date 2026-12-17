@@ -6,18 +6,24 @@ import com.phoneuse.app.AssistAction
 import com.phoneuse.app.ControlSpeed
 import com.phoneuse.app.FontSize
 import com.phoneuse.app.QuietHours
+import com.phoneuse.app.ReplyVoice
 import com.phoneuse.app.ScreenContent
 import com.phoneuse.app.SettingsStore
 import com.phoneuse.app.UnfoldedLayout
 import com.phoneuse.app.VoiceLanguage
 
 /** The settings that open a choice dialog. */
-enum class Choice { RETENTION, ASSIST, SPEED, SUMMARY, QUIET, LANGUAGE, FONT, UNFOLDED, VOICE, DICTATION_WAIT, SCREEN }
+enum class Choice { RETENTION, ASSIST, SPEED, SUMMARY, QUIET, LANGUAGE, REPLY_VOICE, FONT, UNFOLDED, VOICE, DICTATION_WAIT, SCREEN }
 
 val RETENTION_LABELS get() = listOf(30 to tr("30 days", "30일"), 90 to tr("90 days", "90일"), 365 to tr("1 year", "1년"), 0 to tr("Forever", "무기한"))
 val ASSIST_LABELS get() = listOf(AssistAction.SUGGEST to tr("Ideas for this screen", "이 화면으로 할 일"), AssistAction.TYPE to tr("Talk right away", "바로 말하기"))
 val SPEED_LABELS get() = listOf(ControlSpeed.FAST to tr("Fast", "빠르게"), ControlSpeed.NORMAL to tr("Normal", "보통"), ControlSpeed.SLOW to tr("Slow", "천천히"))
 val FONT_LABELS get() = listOf(FontSize.DEFAULT to tr("Default", "기본"), FontSize.LARGE to tr("Large", "크게"), FontSize.LARGEST to tr("Largest", "아주 크게"))
+val REPLY_VOICE_LABELS get() = listOf(
+    ReplyVoice.GEMINI to tr("Gemini voice", "Gemini 음성"),
+    ReplyVoice.OFFLINE to tr("Offline voice", "오프라인 음성"),
+    ReplyVoice.SYSTEM to tr("Phone voice", "휴대전화 음성"),
+)
 val LANGUAGE_LABELS get() = listOf(
     AppLanguage.DEVICE to tr("Device language", "기기 언어"),
     AppLanguage.HINDI to "हिन्दी",

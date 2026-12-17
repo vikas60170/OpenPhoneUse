@@ -47,7 +47,13 @@ enum class UnfoldedLayout { SIDE_BY_SIDE, CHAT_ONLY }
 enum class ScreenContent { ALL, TEXT_ONLY }
 
 /** Settings "음성으로 말하기": the speech recognizer's language; [tag] null = the system's. */
-enum class VoiceLanguage(val tag: String?) { KOREAN("ko-KR"), ENGLISH("en-US"), SYSTEM(null) }
+enum class VoiceLanguage(val tag: String?) { KOREAN("ko-KR"), ENGLISH("en-US"), HINDI("hi-IN"), SYSTEM(null) }
+
+/**
+ * Settings "Language": the language the app shows and answers in, or the device's when it is [DEVICE].
+ * [Lang] reads it at every start and whenever it changes.
+ */
+enum class AppLanguage(val tag: String?) { DEVICE(null), ENGLISH("en"), KOREAN("ko"), ARABIC("ar"), HINDI("hi") }
 
 /**
  * Settings "방해하지 않는 시간": minutes of the day; the span may cross midnight (23:00–07:00).
@@ -211,6 +217,7 @@ class SettingsStore internal constructor(
     val fontSize: Flow<FontSize> = store.data.map { prefs -> enumOf(prefs[FONT_SIZE], FontSize.DEFAULT) }
     val unfoldedLayout: Flow<UnfoldedLayout> = store.data.map { prefs -> enumOf(prefs[UNFOLDED], UnfoldedLayout.SIDE_BY_SIDE) }
     val voiceLanguage: Flow<VoiceLanguage> = store.data.map { prefs -> enumOf(prefs[VOICE_LANG], DEFAULT_VOICE_LANGUAGE) }
+    val appLanguage: Flow<AppLanguage> = store.data.map { prefs -> enumOf(prefs[APP_LANGUAGE], DEFAULT_APP_LANGUAGE) }
 
     /** Settings "받아쓰기 대기 시간": how long the mic waits for the first word and through a pause, in seconds. */
     val dictationWaitSeconds: Flow<Int> = store.data.map { prefs ->
@@ -425,6 +432,10 @@ class SettingsStore internal constructor(
         store.edit { it[VOICE_LANG] = v.name }
     }
 
+    suspend fun setAppLanguage(v: AppLanguage) {
+        store.edit { it[APP_LANGUAGE] = v.name }
+    }
+
     suspend fun setDictationWaitSeconds(seconds: Int) {
         require(seconds in DICTATION_WAIT_OPTIONS)
         store.edit { it[DICTATION_WAIT_SECONDS] = seconds }
@@ -460,6 +471,8 @@ class SettingsStore internal constructor(
         val DEFAULT_ASSIST_ACTION: AssistAction = AssistAction.SUGGEST
         /** Dictation follows the device language until the user picks one. */
         val DEFAULT_VOICE_LANGUAGE: VoiceLanguage = VoiceLanguage.SYSTEM
+        /** The app's language follows the device until the user picks one in Settings. */
+        val DEFAULT_APP_LANGUAGE: AppLanguage = AppLanguage.DEVICE
         /** The lighter preset routines use when "루틴은 가벼운 모델로" is on. */
         const val ROUTINE_LIGHT_MODEL = "gpt-6-luna"
         /** The fast helper's model: quick, with a large quota. */
@@ -520,6 +533,7 @@ class SettingsStore internal constructor(
         private val FONT_SIZE = stringPreferencesKey("font_size")
         private val UNFOLDED = stringPreferencesKey("unfolded_layout")
         private val VOICE_LANG = stringPreferencesKey("voice_language")
+        private val APP_LANGUAGE = stringPreferencesKey("app_language")
         private val DICTATION_WAIT_SECONDS = intPreferencesKey("dictation_wait_seconds")
         private val READ_ALOUD = booleanPreferencesKey("read_aloud")
         private val SCREEN_CONTENT = stringPreferencesKey("screen_content")

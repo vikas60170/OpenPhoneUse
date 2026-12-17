@@ -1,0 +1,31 @@
+package com.phoneuse.i18n
+
+/** Hindi text for the settings choices (ui/settings/SettingsChoices.kt) and a few permission-card labels. */
+internal val hindiSettings: Map<String, String> = mapOf(
+    "Settings" to "सेटिंग्स",
+    "Back" to "वापस",
+    "Today" to "आज",
+    "Cancel" to "रद्द करें",
+    "Save" to "सहेजें",
+    "↑ Move panel up" to "↑ पैनल ऊपर ले जाएँ",
+    "↓ Move panel down" to "↓ पैनल नीचे ले जाएँ",
+    "30 days" to "30 दिन",
+    "90 days" to "90 दिन",
+    "1 year" to "1 साल",
+    "Forever" to "हमेशा",
+    "Ideas for this screen" to "इस स्क्रीन के लिए सुझाव",
+    "Talk right away" to "सीधे बोलें",
+    "Fast" to "तेज़",
+    "Normal" to "सामान्य",
+    "Slow" to "धीमा",
+    "Default" to "डिफ़ॉल्ट",
+    "Large" to "बड़ा",
+    "Largest" to "सबसे बड़ा",
+    "Chat + result side by side" to "चैट और नतीजा साथ-साथ",
+    "Chat only" to "सिर्फ़ चैट",
+    "Device language" to "फ़ोन की भाषा",
+    "Everything" to "सब कुछ",
+    "Text only" to "सिर्फ़ टेक्स्ट",
+    "Off" to "बंद",
+    "Read notifications" to "सूचनाएँ पढ़ें",
+)

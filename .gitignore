@@ -20,3 +20,6 @@ keystore.properties
 *.keystore
 .env
 galaxy-test/
+
+# The offline voice engine (sherpa-onnx) is fetched by the build, not kept in git.
+app/libs/*.aar

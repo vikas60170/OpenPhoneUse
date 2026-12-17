@@ -56,6 +56,12 @@ enum class VoiceLanguage(val tag: String?) { KOREAN("ko-KR"), ENGLISH("en-US"), 
 enum class AppLanguage(val tag: String?) { DEVICE(null), ENGLISH("en"), KOREAN("ko"), ARABIC("ar"), HINDI("hi") }
 
 /**
+ * Settings "Voice": who reads replies aloud - the Gemini voice (best, needs the Gemini key and a network), the
+ * offline voice (a neural voice on the phone itself, downloaded once per language), or the phone's own engine.
+ */
+enum class ReplyVoice { GEMINI, OFFLINE, SYSTEM }
+
+/**
  * Settings "방해하지 않는 시간": minutes of the day; the span may cross midnight (23:00–07:00).
  * While inside it, OpenPhoneUse's own notifications arrive silently.
  */
@@ -218,6 +224,7 @@ class SettingsStore internal constructor(
     val unfoldedLayout: Flow<UnfoldedLayout> = store.data.map { prefs -> enumOf(prefs[UNFOLDED], UnfoldedLayout.SIDE_BY_SIDE) }
     val voiceLanguage: Flow<VoiceLanguage> = store.data.map { prefs -> enumOf(prefs[VOICE_LANG], DEFAULT_VOICE_LANGUAGE) }
     val appLanguage: Flow<AppLanguage> = store.data.map { prefs -> enumOf(prefs[APP_LANGUAGE], DEFAULT_APP_LANGUAGE) }
+    val replyVoice: Flow<ReplyVoice> = store.data.map { prefs -> enumOf(prefs[REPLY_VOICE], DEFAULT_REPLY_VOICE) }
 
     /** Settings "받아쓰기 대기 시간": how long the mic waits for the first word and through a pause, in seconds. */
     val dictationWaitSeconds: Flow<Int> = store.data.map { prefs ->
@@ -436,6 +443,10 @@ class SettingsStore internal constructor(
         store.edit { it[APP_LANGUAGE] = v.name }
     }
 
+    suspend fun setReplyVoice(v: ReplyVoice) {
+        store.edit { it[REPLY_VOICE] = v.name }
+    }
+
     suspend fun setDictationWaitSeconds(seconds: Int) {
         require(seconds in DICTATION_WAIT_OPTIONS)
         store.edit { it[DICTATION_WAIT_SECONDS] = seconds }
@@ -473,6 +484,8 @@ class SettingsStore internal constructor(
         val DEFAULT_VOICE_LANGUAGE: VoiceLanguage = VoiceLanguage.SYSTEM
         /** The app's language follows the device until the user picks one in Settings. */
         val DEFAULT_APP_LANGUAGE: AppLanguage = AppLanguage.DEVICE
+        /** The Gemini voice until the user picks another one. */
+        val DEFAULT_REPLY_VOICE: ReplyVoice = ReplyVoice.GEMINI
         /** The lighter preset routines use when "루틴은 가벼운 모델로" is on. */
         const val ROUTINE_LIGHT_MODEL = "gpt-6-luna"
         /** The fast helper's model: quick, with a large quota. */
@@ -534,6 +547,7 @@ class SettingsStore internal constructor(
         private val UNFOLDED = stringPreferencesKey("unfolded_layout")
         private val VOICE_LANG = stringPreferencesKey("voice_language")
         private val APP_LANGUAGE = stringPreferencesKey("app_language")
+        private val REPLY_VOICE = stringPreferencesKey("reply_voice")
         private val DICTATION_WAIT_SECONDS = intPreferencesKey("dictation_wait_seconds")
         private val READ_ALOUD = booleanPreferencesKey("read_aloud")
         private val SCREEN_CONTENT = stringPreferencesKey("screen_content")

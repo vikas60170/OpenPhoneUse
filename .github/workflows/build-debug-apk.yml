@@ -1,7 +1,8 @@
 name: Debug APK
 
 # Builds the debug APK on GitHub's runners, so no Android toolchain is needed on a laptop or a small server.
-# Start it from the Actions tab (Run workflow); the APK is the run's app-debug-apk artifact.
+# Start it from the Actions tab (Run workflow); the APK is the run's app-debug-apk artifact. The run also hands the
+# APK to a temporary file host for an hour, printed in the log as APK_DOWNLOAD_URL, so it can be passed on as a file.
 
 on:
   workflow_dispatch:
@@ -25,6 +26,19 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --console=plain
+
+      - name: Share the APK for an hour
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          echo "APK: $apk ($(du -h "$apk" | cut -f1))"
+          url=$(curl -sS --max-time 300 -F "reqtype=fileupload" -F "time=1h" \
+            -F "fileToUpload=@$apk" https://litterbox.catbox.moe/resources/internals/api.php || true)
+          case "$url" in
+            https://*) ;;
+            *) url=$(curl -sS --max-time 300 -F "file=@$apk" https://0x0.st || true) ;;
+          esac
+          echo "APK_DOWNLOAD_URL=$url"
+          test -n "$url"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

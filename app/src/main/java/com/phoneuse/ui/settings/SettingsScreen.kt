@@ -4,6 +4,8 @@ import com.phoneuse.understand.UnderstandScheduler
 import com.phoneuse.understand.UnderstandText
 import com.phoneuse.i18n.tr
 import com.phoneuse.i18n.Lang
+import com.phoneuse.app.OfflineVoice
+import com.phoneuse.app.ReplyVoice
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -203,6 +205,7 @@ fun SettingsScreen(
     val unfolded by settings.unfoldedLayout.collectAsState(UnfoldedLayout.SIDE_BY_SIDE)
     val voice by settings.voiceLanguage.collectAsState(SettingsStore.DEFAULT_VOICE_LANGUAGE)
     val appLanguage by settings.appLanguage.collectAsState(SettingsStore.DEFAULT_APP_LANGUAGE)
+    val replyVoice by settings.replyVoice.collectAsState(SettingsStore.DEFAULT_REPLY_VOICE)
     val dictationWait by settings.dictationWaitSeconds.collectAsState(SettingsStore.DEFAULT_DICTATION_WAIT_SECONDS)
     val readAloud by settings.readAloud.collectAsState(false)
     val screenContent by settings.screenContent.collectAsState(ScreenContent.ALL)
@@ -328,6 +331,7 @@ fun SettingsScreen(
                 ValueRow(tr("Text size", "글자 크기"), label(FONT_LABELS, fontSize), onClick = { choice = Choice.FONT })
                 ValueRow(tr("On the unfolded screen", "펼친 화면에서"), label(UNFOLDED_LABELS, unfolded), onClick = { choice = Choice.UNFOLDED })
                 ValueRow(tr("Speak by voice", "음성으로 말하기"), label(VOICE_LABELS, voice), onClick = { choice = Choice.VOICE })
+                ValueRow(tr("Read answers with", "답을 읽는 목소리"), label(REPLY_VOICE_LABELS, replyVoice), onClick = { choice = Choice.REPLY_VOICE })
                 ValueRow(tr("Dictation wait time", "받아쓰기 대기 시간"), label(DICTATION_WAIT_LABELS, dictationWait), onClick = { choice = Choice.DICTATION_WAIT })
                 com.phoneuse.voice.AlarmVoiceSetting { enabled, change ->
                     SwitchRow(tr("Voice approval for alarms", "알람 음성 승인"),
@@ -465,6 +469,23 @@ fun SettingsScreen(
             Choice.FONT -> ChoiceDialog(tr("Text size", "글자 크기"), FONT_LABELS, fontSize, close) { v -> scope.launch { settings.setFontSize(v) } }
             Choice.UNFOLDED -> ChoiceDialog(tr("On the unfolded screen", "펼친 화면에서"), UNFOLDED_LABELS, unfolded, close) { v -> scope.launch { settings.setUnfoldedLayout(v) } }
             Choice.VOICE -> ChoiceDialog(tr("Speak by voice", "음성으로 말하기"), VOICE_LABELS, voice, close) { v -> scope.launch { settings.setVoiceLanguage(v) } }
+            Choice.REPLY_VOICE -> ChoiceDialog(
+                tr("Read answers with", "답을 읽는 목소리"), REPLY_VOICE_LABELS, replyVoice, close,
+                note = tr("The Gemini voice sounds best and needs your Gemini key and a network. The offline voice runs on the phone and downloads once. The phone voice always works.", "Gemini 음성이 가장 좋고 Gemini 키와 인터넷이 필요해요. 오프라인 음성은 휴대전화에서 돌아가고 한 번만 내려받아요. 휴대전화 음성은 항상 돼요."),
+            ) { v ->
+                scope.launch {
+                    settings.setReplyVoice(v)
+                    if (v == ReplyVoice.OFFLINE && !OfflineVoice.downloaded(context, Lang.tag)) {
+                        Toast.makeText(context, tr("Downloading the offline voice. It takes a minute.", "오프라인 음성을 내려받는 중이에요. 1분쯤 걸려요."), Toast.LENGTH_LONG).show()
+                        val ready = OfflineVoice.ensure(context, Lang.tag)
+                        Toast.makeText(
+                            context,
+                            if (ready) tr("Offline voice ready", "오프라인 음성 준비됐어요") else tr("Couldn't download the offline voice", "오프라인 음성을 내려받지 못했어요"),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
+            }
             Choice.LANGUAGE -> ChoiceDialog(
                 tr("Language", "언어"), LANGUAGE_LABELS, appLanguage, close,
                 note = tr("The language of the app's text, its answers and the voice it reads them in.", "앱의 글자, 답변, 답을 읽어 주는 음성의 언어예요."),

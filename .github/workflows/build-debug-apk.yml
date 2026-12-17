@@ -1,12 +1,10 @@
 name: Debug APK
 
 # Builds the debug APK on GitHub's runners, so no Android toolchain is needed on a laptop or a small server.
-# Start it from the Actions tab (Run workflow) or push to the hindi branch. The APK is the run's app-debug-apk artifact.
+# Start it from the Actions tab (Run workflow); the APK is the run's app-debug-apk artifact.
 
 on:
   workflow_dispatch:
-  push:
-    branches: [hindi]
 
 permissions:
   contents: read

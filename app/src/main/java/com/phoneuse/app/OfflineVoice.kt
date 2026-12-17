@@ -43,6 +43,13 @@ internal object OfflineVoice {
         return File(File(context.filesDir, "voices/$pkg"), "ready").exists()
     }
 
+    /** Downloads the voice for [language] now, for Settings' "Offline voice"; true when it is on the phone. */
+    suspend fun ensure(context: Context, language: String): Boolean = withContext(Dispatchers.IO) {
+        val pkg = packageOf(language) ?: return@withContext false
+        if (downloaded(context, language)) return@withContext true
+        download(pkg, File(context.filesDir, "voices/$pkg"))
+    }
+
     /** Reads [text] into a WAV file with the offline voice, or returns null when another voice should read it. */
     suspend fun read(context: Context, text: String, language: String): File? = withContext(Dispatchers.IO) {
         val pkg = packageOf(language) ?: return@withContext null

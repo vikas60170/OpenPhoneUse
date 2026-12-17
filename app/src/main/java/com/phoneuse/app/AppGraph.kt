@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import com.phoneuse.i18n.Lang
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
@@ -71,6 +72,8 @@ object AppGraph {
     fun init(context: Context) {
         val app = context.applicationContext
         settings = SettingsStore(app)
+        // The language picked in Settings wins over the device's, and follows a change without a restart.
+        scope.launch { runCatching { settings.appLanguage.collect { Lang.choose(it.tag) } } }
         // Runs at every start and does nothing once they are gone; a failure just tries again next start.
         scope.launch { runCatching { settings.dropRetiredSecrets() } }
         scope.launch { runCatching { settings.dropRetiredPrefs() } }

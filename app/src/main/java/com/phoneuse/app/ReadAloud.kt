@@ -4,6 +4,7 @@ import android.content.Context
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import com.phoneuse.i18n.Lang
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,12 +33,13 @@ object ReadAloud {
     /** True while a reply is being read; the chat's menu offers "읽기 멈추기" then. */
     val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
-    /** Reads [text] (Markdown marks dropped) in [language] (a BCP-47 tag; null = the device language). */
+    /** Reads [text] (Markdown marks dropped) in [language] (a BCP-47 tag; null = the device language, or Hindi when the app runs in Hindi). */
     @Synchronized
     fun speak(context: Context, text: String, language: String? = null) {
         val plain = plain(text)
         if (plain.isBlank()) return
-        val locale = language?.let { Locale.forLanguageTag(it) } ?: Locale.getDefault()
+        val locale = language?.let { Locale.forLanguageTag(it) }
+            ?: if (Lang.hindi) Locale.forLanguageTag("hi-IN") else Locale.getDefault()
         val engine = tts
         if (engine == null) {
             pending = plain to locale

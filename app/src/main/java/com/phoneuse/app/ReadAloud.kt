@@ -1,18 +1,26 @@
 package com.phoneuse.app
 
 import android.content.Context
+import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.phoneuse.i18n.Lang
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.io.File
 import java.util.Locale
 
 /**
- * "소리 내어 읽기": replies read with the system text-to-speech, one at a time (a new one replaces the last).
- * The engine starts on first use; text asked for before it is ready is spoken once it is.
+ * "소리 내어 읽기": replies read one at a time (a new one replaces the last). The Gemini voice reads them when a
+ * Gemini key is saved in Settings; otherwise, or when it cannot answer, the phone's own text-to-speech does, so
+ * reading aloud works offline too. The phone's engine starts on first use; text asked for before it is ready is
+ * spoken once it is.
  */
 object ReadAloud {
     private const val TAG = "ReadAloud"
@@ -22,8 +30,16 @@ object ReadAloud {
     private var ready = false
     private var pending: Pair<String, Locale>? = null
 
+    /** The Gemini reading now playing, when the phone's engine is not the one speaking. */
+    private var player: MediaPlayer? = null
+
     /** Each reading's chunks share a number; only the last chunk's end clears [speaking]. */
     private var reading = 0
+
+    /** Bumped by every new reading, so a Gemini answer that arrives after the user moved on is dropped. */
+    private var requested = 0
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
     private var lastChunk: String? = null
@@ -34,31 +50,91 @@ object ReadAloud {
     val speaking: StateFlow<Boolean> = _speaking.asStateFlow()
 
     /** Reads [text] (Markdown marks dropped) in [language] (a BCP-47 tag; null = the device language, or Hindi when the app runs in Hindi). */
-    @Synchronized
     fun speak(context: Context, text: String, language: String? = null) {
         val plain = plain(text)
         if (plain.isBlank()) return
+        val app = context.applicationContext
         val locale = language?.let { Locale.forLanguageTag(it) }
             ?: if (Lang.hindi) Locale.forLanguageTag("hi-IN") else Locale.getDefault()
-        val engine = tts
-        if (engine == null) {
-            pending = plain to locale
-            tts = TextToSpeech(context.applicationContext) { status -> onInit(status) }
-            return
+        val id = synchronized(this) {
+            stopNow()
+            ++requested
         }
-        if (!ready) {
-            pending = plain to locale
-            return
+        scope.launch {
+            val wav = GeminiVoice.read(app, plain)
+            if (synchronized(this@ReadAloud) { requested != id }) {
+                wav?.delete()
+                return@launch
+            }
+            if (wav != null && play(wav)) return@launch
+            synchronized(this@ReadAloud) { speakOnPhone(app, plain, locale) }
         }
-        say(engine, plain, locale)
     }
 
     @Synchronized
-    fun stop() {
+    fun stop() = stopNow()
+
+    private fun stopNow() {
         pending = null
         lastChunk = null
+        player?.let { media ->
+            runCatching { media.stop() }
+            runCatching { media.release() }
+        }
+        player = null
         tts?.stop()
         _speaking.value = false
+    }
+
+    /** Plays a Gemini reading; false when it cannot play, so the phone's engine reads the reply instead. */
+    private fun play(file: File): Boolean {
+        val media = MediaPlayer()
+        return try {
+            media.setDataSource(file.absolutePath)
+            media.setOnCompletionListener { done(it, file) }
+            media.setOnErrorListener { failed, _, _ ->
+                done(failed, file)
+                true
+            }
+            media.prepare()
+            media.start()
+            synchronized(this) {
+                player = media
+                _speaking.value = true
+            }
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Gemini reading would not play", e)
+            runCatching { media.release() }
+            file.delete()
+            false
+        }
+    }
+
+    private fun done(media: MediaPlayer, file: File) {
+        synchronized(this) {
+            if (player === media) {
+                player = null
+                _speaking.value = false
+            }
+        }
+        runCatching { media.release() }
+        file.delete()
+    }
+
+    @Synchronized
+    private fun speakOnPhone(context: Context, text: String, locale: Locale) {
+        val engine = tts
+        if (engine == null) {
+            pending = text to locale
+            tts = TextToSpeech(context) { status -> onInit(status) }
+            return
+        }
+        if (!ready) {
+            pending = text to locale
+            return
+        }
+        say(engine, text, locale)
     }
 
     @Synchronized

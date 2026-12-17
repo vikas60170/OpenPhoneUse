@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
@@ -61,7 +62,13 @@ object ReadAloud {
             ++requested
         }
         scope.launch {
-            val wav = GeminiVoice.read(app, plain)
+            val voice = runCatching { AppGraph.settings.replyVoice.first() }
+                .getOrDefault(SettingsStore.DEFAULT_REPLY_VOICE)
+            val wav = when (voice) {
+                ReplyVoice.GEMINI -> GeminiVoice.read(app, plain) ?: offline(app, plain, locale)
+                ReplyVoice.OFFLINE -> offline(app, plain, locale)
+                ReplyVoice.SYSTEM -> null
+            }
             if (synchronized(this@ReadAloud) { requested != id }) {
                 wav?.delete()
                 return@launch
@@ -70,6 +77,10 @@ object ReadAloud {
             synchronized(this@ReadAloud) { speakOnPhone(app, plain, locale) }
         }
     }
+
+    /** The offline voice, when its package for [locale]'s language is already on the phone. */
+    private suspend fun offline(context: Context, text: String, locale: Locale): File? =
+        if (OfflineVoice.downloaded(context, locale.language)) OfflineVoice.read(context, text, locale.language) else null
 
     @Synchronized
     fun stop() = stopNow()

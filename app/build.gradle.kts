@@ -17,6 +17,8 @@ android {
         targetSdk = 36
         versionCode = 10
         versionName = "0.0.10"
+        // The offline voice engine's native libraries; every phone this app runs on is arm64.
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     // The release key stays outside the repository: in ~/.openphoneuse/keystore.properties on the maintainer's
@@ -97,6 +99,11 @@ dependencies {
     // Claude (Anthropic API key). Its Jackson Kotlin module needs kotlin-reflect at the compiler's version.
     implementation(libs.anthropic.java)
     implementation(libs.kotlin.reflect)
+    // Offline voices: sherpa-onnx (Piper voices) ships as an AAR on its GitHub release, not Maven, so the build
+    // fetches it into app/libs first (see .github/workflows/build-debug-apk.yml and CONTRIBUTING). bzip2 unpacks
+    // the voice packages, which Android has no reader for.
+    implementation(files("libs/sherpa-onnx.aar"))
+    implementation(libs.commons.compress)
 
     testImplementation(libs.junit)
     testImplementation(libs.coroutines.test)

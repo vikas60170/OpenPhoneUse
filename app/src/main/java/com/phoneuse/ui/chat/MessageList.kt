@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.collectAsState
@@ -68,6 +69,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import android.view.accessibility.AccessibilityEvent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -129,6 +132,16 @@ fun MessageList(
     paneCardKey: String? = null,
 ) {
     val onCardAction = rememberCardActionRunner(onCardPrompt)
+    // A new answer - a run's failure is stored as one - is announced as it lands, so a screen reader hears the
+    // result instead of having to hunt through the conversation for it.
+    val a11y = LocalContext.current
+    var announced by remember { mutableStateOf(messages.lastOrNull { it.role == MessageRole.ASSISTANT }?.id) }
+    val newestAnswer = messages.lastOrNull { it.role == MessageRole.ASSISTANT }
+    LaunchedEffect(newestAnswer?.id, live) {
+        if (live || newestAnswer == null || newestAnswer.id == announced) return@LaunchedEffect
+        announced = newestAnswer.id
+        announce(a11y, NotifyText.plain(newestAnswer.text))
+    }
     // Prompt buttons work only on the newest card of their kind (CardStaleness).
     val superseded = remember(messages) { com.phoneuse.cards.CardStaleness.superseded(messages) }
     val diagnosticControls = com.phoneuse.chat.diagnosticsEnabled(androidx.compose.ui.platform.LocalContext.current)
@@ -157,6 +170,18 @@ fun MessageList(
             }
         }
     }
+}
+
+/** Reads [text] out through the screen reader (polite: it waits for the current utterance). */
+private fun announce(context: Context, text: String) {
+    if (text.isBlank()) return
+    val manager = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java) ?: return
+    if (!manager.isEnabled) return
+    val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_ANNOUNCEMENT)
+    event.text.add(text)
+    event.className = "android.widget.TextView"
+    event.packageName = context.packageName
+    manager.sendAccessibilityEvent(event)
 }
 
 fun copyToClipboard(context: Context, text: String) {

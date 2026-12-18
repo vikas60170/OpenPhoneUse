@@ -96,6 +96,9 @@ fun ModelSheet(
     choices: ModelChoices = ModelChoices(),
     auto: Boolean = false,
     onAuto: (() -> Unit)? = null,
+    /** The provider whose models these are, so the sheet says where its key lives. */
+    provider: String? = null,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -107,7 +110,7 @@ fun ModelSheet(
             Box(Modifier.padding(top = 10.dp, bottom = 10.dp).size(36.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(pu.inputBorder))
         },
     ) {
-        ModelSettingsContent(model, fast, effort, onModel, onFast, onEffort, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp), choices, auto, onAuto)
+        ModelSettingsContent(model, fast, effort, onModel, onFast, onEffort, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 28.dp), choices, auto, onAuto, provider, onOpenSettings)
     }
 }
 
@@ -123,6 +126,8 @@ fun ModelSettingsContent(
     choices: ModelChoices = ModelChoices(),
     auto: Boolean = false,
     onAuto: (() -> Unit)? = null,
+    provider: String? = null,
+    onOpenSettings: (() -> Unit)? = null,
 ) {
     val c = pu
     val context = LocalContext.current
@@ -131,6 +136,33 @@ fun ModelSettingsContent(
     var customText by remember { mutableStateOf(if (model in known) "" else model) }
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(tr("Model", "모델"), Modifier.padding(start = 4.dp, bottom = 6.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = c.text)
+        // The key is not in this sheet: say which provider is active and where its key is entered.
+        if (provider != null) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .then(if (onOpenSettings != null) Modifier.clickable(role = Role.Button) { onOpenSettings() } else Modifier)
+                    .padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    tr("Provider: ", "제공자: ") + provider,
+                    Modifier.weight(1f),
+                    fontSize = 12.5.sp,
+                    color = c.textSub,
+                )
+                if (onOpenSettings != null) {
+                    Text(
+                        tr("Change the key in Settings", "설정에서 키 바꾸기"),
+                        fontSize = 12.5.sp,
+                        color = c.accentText,
+                        textDecoration = TextDecoration.Underline,
+                    )
+                }
+            }
+        }
         if (choices.planUsage) {
             Text(
                 tr("Using ChatGPT plan · Manage usage", "ChatGPT 요금제 사용 중 · 사용량 관리"),

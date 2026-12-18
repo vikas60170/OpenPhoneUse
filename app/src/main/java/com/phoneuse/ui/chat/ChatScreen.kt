@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -74,6 +77,7 @@ import com.phoneuse.ui.home.runNudgeAction
 import com.phoneuse.ui.theme.FastTag
 import com.phoneuse.ui.theme.IconBtn
 import com.phoneuse.ui.theme.PuIcons
+import com.phoneuse.ui.theme.PuButton
 import com.phoneuse.ui.theme.pu
 import com.phoneuse.ui.fold.FoldLayoutPolicy
 
@@ -122,6 +126,9 @@ fun ChatScreen(
     onOpenDigest: () -> Unit = {},
     /** Scroll position and attach sheet; held by the caller so they survive flex mode, where no chat is drawn. */
     paneState: ChatPaneState = remember { ChatPaneState() },
+    /** No provider has a key or a sign-in yet: a run would fail, so say so here instead of staying silent. */
+    needsSetup: Boolean = false,
+    onOpenSettings: () -> Unit = {},
 ) {
     val c = pu
     val messages by vm.messages.collectAsState()
@@ -191,6 +198,8 @@ fun ChatScreen(
         } else {
             TopBar(model, fast, showMenuButton, onMenu, onModelChip, onNewChat = onNewChat)
         }
+
+        if (needsSetup && !progress) SetupBanner(onOpenSettings)
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (home) {
@@ -327,6 +336,34 @@ fun ChatScreen(
                 hasAttachments = pending.isNotEmpty(),
             )
         }
+    }
+}
+
+/**
+ * Shown when no AI provider is set up. Without it a send ends in a failure that a screen reader never announces,
+ * which reads as nothing happening at all.
+ */
+@Composable
+private fun SetupBanner(onOpenSettings: () -> Unit) {
+    val c = pu
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+            .clip(shape)
+            .background(c.accentSoft)
+            .border(1.dp, c.accentBorder, shape)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(tr("No AI provider is set up yet", "아직 AI 제공자를 설정하지 않았어요"), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = c.text)
+            Text(tr("Add your key in Settings to get answers", "설정에서 키를 넣으면 답을 받을 수 있어요"), fontSize = 12.5.sp, color = c.text2)
+        }
+        PuButton(tr("Open Settings", "설정 열기"), onOpenSettings, height = 40.dp, radius = 12.dp, fontSize = 14)
     }
 }
 

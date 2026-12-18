@@ -582,6 +582,12 @@ private fun AppRoot(
     val chatPane = remember(vm, attach) {
         movableContentOf { showMenu: Boolean, modifier: Modifier, layout: ChatPaneLayout, composer: Pair<Long?, ConversationDraft> ->
             val (owner, ownerDraft) = composer
+            // Whether a run can start at all: with no key and no sign-in every send fails, so the chat says so.
+            val needsSetup = when (account.mode) {
+                com.phoneuse.app.AuthMode.CHATGPT -> !account.chatGptSignedIn
+                com.phoneuse.app.AuthMode.COMPATIBLE -> account.compatibleBaseUrl.isBlank() || !account.hasModel
+                else -> !account.hasApiKey
+            }
             ChatScreen(
                 vm = vm,
                 homeSession = homeSession,
@@ -633,6 +639,8 @@ private fun AppRoot(
                 layout = layout,
                 paneState = chatPaneState,
                 onOpenDigest = { openDigest(Screen.CHAT) },
+                needsSetup = needsSetup,
+                onOpenSettings = { screen = Screen.SETTINGS },
             )
         }
     }
@@ -886,6 +894,11 @@ private fun AppRoot(
             onEffort = { scope.launch { settings.setReasoningEffort(it) } },
             onDismiss = { sheetOpen = false },
             choices = modelChoices,
+            provider = com.phoneuse.app.ModelProviders.label(account.mode),
+            onOpenSettings = {
+                sheetOpen = false
+                screen = Screen.SETTINGS
+            },
         )
     }
     }
